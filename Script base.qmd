@@ -16,19 +16,19 @@ library(lubridate)
 # 1. Import des données
 
 ```{r}
-INDPRO <- read_csv("INDPRO.csv")
+INDPRO <- read_csv("data/INDPRO.csv")
 ```
 
 ```{r}
-UNRATE <- read_csv("UNRATE.csv")
+UNRATE <- read_csv("data/UNRATE.csv")
 ```
 
 ```{r}
-COMPRNFB <- read_csv("E:/M2/S1/STM/projet/COMPRNFB.csv")
+COMPRNFB <- read_csv("data/COMPRNFB.csv")
 ```
 
 ```{r}
-CPIAUCSL <- read_csv("CPIAUCSL.csv")
+CPIAUCSL <- read_csv("data/CPIAUCSL.csv")
 ```
 
 # 2. Nettoyage, alignement temporel et fusion
@@ -74,6 +74,6 @@ colSums(is.na(base_assemblee))
 # 3. Sauvegarde de la base
 
 ```{r}
-write_csv(base_assemblee, "E:/M2/S1/STM/projet/data.csv")
+write_csv(base_assemblee, "data/base_finale.csv")
 ```
 

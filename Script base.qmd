@@ -4,3 +4,76 @@ subtitle: "création de la base"
 format: html
 editor: visual
 ---
+
+# Packages
+
+```{r}
+library(readr)
+library(dplyr)
+library(lubridate)
+```
+
+# 1. Import des données
+
+```{r}
+INDPRO <- read_csv("INDPRO.csv")
+```
+
+```{r}
+UNRATE <- read_csv("UNRATE.csv")
+```
+
+```{r}
+COMPRNFB <- read_csv("E:/M2/S1/STM/projet/COMPRNFB.csv")
+```
+
+```{r}
+CPIAUCSL <- read_csv("CPIAUCSL.csv")
+```
+
+# 2. Nettoyage, alignement temporel et fusion
+
+```{r}
+indpro_trim <- INDPRO |>
+  rename(date = observation_date, indpro = INDPRO) |>
+  mutate(date = floor_date(as.Date(date), unit = "quarter")) |>
+  select(date, indpro)
+
+unrate_trim <- UNRATE |>
+  rename(date = observation_date, unrate = UNRATE) |>
+  mutate(date = floor_date(as.Date(date), unit = "quarter")) |>
+  select(date, unrate)
+
+salaires_trim <- COMPRNFB |>
+  rename(date = observation_date, salaires = COMPRNFB) |>
+  mutate(date = floor_date(as.Date(date), unit = "quarter")) |>
+  select(date, salaires)
+
+cpi_trim <- CPIAUCSL |>
+  rename(date = observation_date, cpi = CPIAUCSL) |>
+  mutate(date = floor_date(as.Date(date), unit = "quarter")) |>
+  select(date, cpi)
+```
+
+```{r}
+# Ordre : 1. indpro -> 2. unrate -> 3. salaires -> 4. cpi
+base_assemblee <- indpro_trim |>
+  inner_join(unrate_trim, by = "date") |>
+  inner_join(salaires_trim, by = "date") |>
+  inner_join(cpi_trim, by = "date") |>
+  arrange(date) |>
+  filter(if_all(everything(), ~ !is.na(.x)))
+
+# Contrôles rapides
+range(base_assemblee$date)
+nrow(base_assemblee)
+any(duplicated(base_assemblee$date))
+colSums(is.na(base_assemblee))
+```
+
+# 3. Sauvegarde de la base
+
+```{r}
+write_csv(base_assemblee, "E:/M2/S1/STM/projet/data.csv")
+```
+

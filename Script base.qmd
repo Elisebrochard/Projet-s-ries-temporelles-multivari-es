@@ -37,7 +37,7 @@ GDPDEF <- read_csv("data/GDPDEF.csv")
 
 ```{r}
 # taux d'intérêts de court terme
-TBILL <- read_csv("data/TB3MS")
+TBILL <- read_csv("data/TB3MS.csv")
 ```
 
 
@@ -65,7 +65,7 @@ gdpdef_trim <- GDPDEF |>
   select(date, gdpdef)
 
 tbill_trim <- TBILL |>
-  rename(date = observation_date, tbill = TBILL) |>
+  rename(date = observation_date, tbill = TB3MS) |>
   mutate(date = floor_date(as.Date(date), unit = "quarter")) |>
   select(date, tbill)
 ```

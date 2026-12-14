@@ -35,6 +35,12 @@ COMPRNFB <- read_csv("data/COMPRNFB.csv")
 GDPDEF <- read_csv("data/GDPDEF.csv")
 ```
 
+```{r}
+# taux d'intérêts de court terme
+TBILL <- read_csv("data/TB3MS")
+```
+
+
 # 2. Nettoyage, alignement temporel et fusion
 
 ```{r}
@@ -57,14 +63,20 @@ gdpdef_trim <- GDPDEF |>
   rename(date = observation_date, gdpdef = GDPDEF) |>
   mutate(date = floor_date(as.Date(date), unit = "quarter")) |>
   select(date, gdpdef)
+
+tbill_trim <- TBILL |>
+  rename(date = observation_date, tbill = TBILL) |>
+  mutate(date = floor_date(as.Date(date), unit = "quarter")) |>
+  select(date, tbill)
 ```
 
 ```{r}
-# Ordre : 1. igdp -> 2. unrate -> 3. salaires -> 4. gdpdef
+# Ordre : 1. igdp -> 2. unrate -> 3. salaires -> 4. gdpdef -> 5. tbill
 base_assemblee <- gdp_trim |>
   inner_join(unrate_trim, by = "date") |>
   inner_join(salaires_trim, by = "date") |>
   inner_join(gdpdef_trim, by = "date") |>
+  inner_join(tbill_trim, by = "date") |> 
   arrange(date) |>
   filter(if_all(everything(), ~ !is.na(.x)))
 

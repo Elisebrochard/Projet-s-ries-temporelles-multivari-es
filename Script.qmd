@@ -19,7 +19,6 @@ log_msg <- function(...) {
 }
 ```
 
-
 ```{r}
 exporter_resume <- function(modele, nom) {
   texte <- capture.output(print(summary(modele)))
@@ -36,7 +35,6 @@ exporter_png <- function(nom, dessiner, largeur = 9, hauteur = 6) {
   dessiner()
 }
 ```
-
 
 # 2. Charger et observer les données
 
@@ -74,8 +72,7 @@ m1$order
 adfTest(data$gdp, lags = 5)
 ```
 
-pvalue = 0,99
-La série est non stationnaire 
+pvalue = 0,99 La série est non stationnaire
 
 ### Taux de chômage
 
@@ -88,8 +85,7 @@ m1$order
 adfTest(data$unrate, lags = 0)
 ```
 
-pvalue = 0,291
-La série est non stationnaire
+pvalue = 0,291 La série est non stationnaire
 
 ### Taux horaire hors agriculture
 
@@ -102,8 +98,7 @@ m1$order
 adfTest(data$salaires, lags = 12)
 ```
 
-pvalue = 0,99
-La série est non stationnaire
+pvalue = 0,99 La série est non stationnaire
 
 ### Déflateur du PIB
 
@@ -116,8 +111,7 @@ m1$order
 adfTest(data$gdpdef, lags = 11)
 ```
 
-pvalue = 0,99
-La série est non stationnaire
+pvalue = 0,99 La série est non stationnaire
 
 ### Taux d'intéret à court terme
 
@@ -130,9 +124,55 @@ m1$order
 adfTest(data$tbill, lags = 11)
 ```
 
-pvalue = 0,3528
-La série est non stationnaire
+pvalue = 0,3528 La série est non stationnaire
 
+## 2.4 Tests en différence première
+```{r}
+# --- GDP en différence première ---
+m_dgdp <- ar(diff(diff(data$gdp)), method = "mle") # ordre sur diff(diff(gdp)) ou garder lags = m1$order
+adfTest(diff(data$gdp), lags = m_dgdp$order)
 
+# --- Taux de chômage en différence première ---
+m_dunrate <- ar(diff(diff(data$unrate)), method = "mle")
+adfTest(diff(data$unrate), lags = m_dunrate$order)
 
+# --- Salaires en différence première ---
+m_dsalaires <- ar(diff(diff(data$salaires)), method = "mle")
+adfTest(diff(data$salaires), lags = m_dsalaires$order)
+
+# --- Déflateur du PIB en différence première ---
+m_dgdpdef <- ar(diff(diff(data$gdpdef)), method = "mle")
+adfTest(diff(data$gdpdef), lags = m_dgdpdef$order)
+
+# --- Tbill en différence première ---
+m_dtbill <- ar(diff(diff(data$tbill)), method = "mle")
+adfTest(diff(data$tbill), lags = m_dtbill$order)
+
+```
+
+## 2.5 Test log
+
+```{r}
+# --- Logarithmes en niveau ---
+lgdp <- log(data$gdp)
+lgdpdef <- log(data$gdpdef)
+
+# Ordre AR sur les séries différenciées de log (pour caler le nombre de retards)
+m_lgdp <- ar(diff(lgdp), method = "mle")
+adfTest(lgdp, lags = m_lgdp$order)
+
+m_lgdpdef <- ar(diff(lgdpdef), method = "mle")
+adfTest(lgdpdef, lags = m_lgdpdef$order)
+
+# --- Différence première des logarithmes (variations relatives / taux de croissance) ---
+dlgdp <- diff(lgdp)
+dlgdpdef <- diff(lgdpdef)
+
+m_dlgdp <- ar(diff(dlgdp), method = "mle")
+adfTest(dlgdp, lags = m_dlgdp$order)
+
+m_dlgdpdef <- ar(diff(dlgdpdef), method = "mle")
+adfTest(dlgdpdef, lags = m_dlgdpdef$order)
+
+```
 

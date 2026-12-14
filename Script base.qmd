@@ -16,28 +16,32 @@ library(lubridate)
 # 1. Import des données
 
 ```{r}
-INDPRO <- read_csv("data/INDPRO.csv")
+# PIB
+GDP <- read_csv("data/GDP.csv")
 ```
 
 ```{r}
+# taux de chômage
 UNRATE <- read_csv("data/UNRATE.csv")
 ```
 
 ```{r}
+# taux horaire (hors agriculture)
 COMPRNFB <- read_csv("data/COMPRNFB.csv")
 ```
 
 ```{r}
-CPIAUCSL <- read_csv("data/CPIAUCSL.csv")
+# déflateur du PIB
+GDPDEF <- read_csv("data/GDPDEF.csv")
 ```
 
 # 2. Nettoyage, alignement temporel et fusion
 
 ```{r}
-indpro_trim <- INDPRO |>
-  rename(date = observation_date, indpro = INDPRO) |>
+gdp_trim <- GDP |>
+  rename(date = observation_date, gdp = GDP) |>
   mutate(date = floor_date(as.Date(date), unit = "quarter")) |>
-  select(date, indpro)
+  select(date, gdp)
 
 unrate_trim <- UNRATE |>
   rename(date = observation_date, unrate = UNRATE) |>
@@ -49,18 +53,18 @@ salaires_trim <- COMPRNFB |>
   mutate(date = floor_date(as.Date(date), unit = "quarter")) |>
   select(date, salaires)
 
-cpi_trim <- CPIAUCSL |>
-  rename(date = observation_date, cpi = CPIAUCSL) |>
+gdpdef_trim <- GDPDEF |>
+  rename(date = observation_date, gdpdef = GDPDEF) |>
   mutate(date = floor_date(as.Date(date), unit = "quarter")) |>
-  select(date, cpi)
+  select(date, gdpdef)
 ```
 
 ```{r}
-# Ordre : 1. indpro -> 2. unrate -> 3. salaires -> 4. cpi
-base_assemblee <- indpro_trim |>
+# Ordre : 1. igdp -> 2. unrate -> 3. salaires -> 4. gdpdef
+base_assemblee <- gdp_trim |>
   inner_join(unrate_trim, by = "date") |>
   inner_join(salaires_trim, by = "date") |>
-  inner_join(cpi_trim, by = "date") |>
+  inner_join(gdpdef_trim, by = "date") |>
   arrange(date) |>
   filter(if_all(everything(), ~ !is.na(.x)))
 

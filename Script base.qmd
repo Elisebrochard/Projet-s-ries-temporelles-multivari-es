@@ -1,0 +1,6 @@
+---
+title: "Projet séries temporelles multivariées"
+subtitle: "création de la base"
+format: html
+editor: visual
+---

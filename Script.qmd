@@ -3,3 +3,136 @@ title: "Projet"
 format: html
 editor: visual
 ---
+
+# Packages
+
+```{r}
+library(readr)
+library(fUnitRoots)
+```
+
+# 1. Fonctions
+
+```{r}
+log_msg <- function(...) {
+  cat(format(Sys.time(), "[%H:%M:%S]"), ..., "\n")
+}
+```
+
+
+```{r}
+exporter_resume <- function(modele, nom) {
+  texte <- capture.output(print(summary(modele)))
+  writeLines(texte, file.path(out_dir, paste0(nom, ".txt")))
+  writeLines(c("\\begin{verbatim}", texte, "\\end{vertabim}"),
+             file.path(out_dir, paste0(nom, ".txt")))
+}
+```
+
+```{r}
+exporter_png <- function(nom, dessiner, largeur = 9, hauteur = 6) {
+  grDevices::png(file.path(out_dir, nom), width = largeur, height = hauteur)
+  on.exit(grDevices::dev.off())
+  dessiner()
+}
+```
+
+
+# 2. Charger et observer les données
+
+## 2.1 Import des données
+
+```{r}
+data <- read_csv("data/base_finale.csv")
+```
+
+## 2.2 Graphiques
+
+```{r}
+plot(data$gdp, type = "l", 
+     xlab = "Numéro d'observation", ylab = "PIB")
+plot(data$unrate, type = "l",
+     xlab = "Numéro d'observation", ylab = "Taux de chômage")
+plot(data$salaires, type = "l",
+     xlab = "Numéro d'observation", ylab = "Taux horaire hors agriculture")
+plot(data$gdpdef, type = "l",
+     xlab = "Numéro d'observation", ylab = "Déflateur du PIB")
+plot(data$tbill, type = "l",
+     xlab = "Numéro d'observation", ylab = "Taux d'intéret à court terme")
+```
+
+## 2.3 Tests de stationarité
+
+### PIB
+
+```{r}
+m1 <- ar(diff(data$gdp), method = "mle")
+m1$order
+```
+
+```{r}
+adfTest(data$gdp, lags = 5)
+```
+
+pvalue = 0,99
+La série est non stationnaire 
+
+### Taux de chômage
+
+```{r}
+m1 <- ar(diff(data$unrate), method = "mle")
+m1$order
+```
+
+```{r}
+adfTest(data$unrate, lags = 0)
+```
+
+pvalue = 0,291
+La série est non stationnaire
+
+### Taux horaire hors agriculture
+
+```{r}
+m1 <- ar(diff(data$salaires), method = "mle")
+m1$order
+```
+
+```{r}
+adfTest(data$salaires, lags = 12)
+```
+
+pvalue = 0,99
+La série est non stationnaire
+
+### Déflateur du PIB
+
+```{r}
+m1 <- ar(diff(data$gdpdef), method = "mle")
+m1$order
+```
+
+```{r}
+adfTest(data$gdpdef, lags = 11)
+```
+
+pvalue = 0,99
+La série est non stationnaire
+
+### Taux d'intéret à court terme
+
+```{r}
+m1 <- ar(diff(data$tbill), method = "mle")
+m1$order
+```
+
+```{r}
+adfTest(data$tbill, lags = 11)
+```
+
+pvalue = 0,3528
+La série est non stationnaire
+
+
+
+

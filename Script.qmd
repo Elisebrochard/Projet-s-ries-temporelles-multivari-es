@@ -9,6 +9,12 @@ editor: visual
 ```{r}
 library(readr)
 library(fUnitRoots)
+library(dplyr)
+library(tseries)
+library(urca)
+library(vars)
+library(tsDyn)
+library(sstvars)
 ```
 
 # 1. Fonctions
@@ -17,6 +23,11 @@ library(fUnitRoots)
 log_msg <- function(...) {
   cat(format(Sys.time(), "[%H:%M:%S]"), ..., "\n")
 }
+```
+
+```{r}
+out_dir <- "Résultats"
+dir.create(out_dir, showWarnings = FALSE)
 ```
 
 ```{r}
@@ -29,8 +40,8 @@ exporter_resume <- function(modele, nom) {
 ```
 
 ```{r}
-exporter_png <- function(nom, dessiner, largeur = 9, hauteur = 6) {
-  grDevices::png(file.path(out_dir, nom), width = largeur, height = hauteur)
+exporter_png <- function(nom, dessiner, largeur = 9, hauteur = 6, res = 150) {
+  grDevices::png(file.path(out_dir, nom), width = largeur, height = hauteur, units = "in", res = res)
   on.exit(grDevices::dev.off())
   dessiner()
 }
@@ -127,52 +138,370 @@ adfTest(data$tbill, lags = 11)
 pvalue = 0,3528 La série est non stationnaire
 
 ## 2.4 Tests en différence première
+
 ```{r}
-# --- GDP en différence première ---
-m_dgdp <- ar(diff(diff(data$gdp)), method = "mle") # ordre sur diff(diff(gdp)) ou garder lags = m1$order
+# GDP en différence première
+m_dgdp <- ar(diff(diff(data$gdp)), method = "mle") 
 adfTest(diff(data$gdp), lags = m_dgdp$order)
 
-# --- Taux de chômage en différence première ---
+# Taux de chômage en différence première 
 m_dunrate <- ar(diff(diff(data$unrate)), method = "mle")
 adfTest(diff(data$unrate), lags = m_dunrate$order)
 
-# --- Salaires en différence première ---
+# Salaires en différence première
 m_dsalaires <- ar(diff(diff(data$salaires)), method = "mle")
 adfTest(diff(data$salaires), lags = m_dsalaires$order)
 
-# --- Déflateur du PIB en différence première ---
+# Déflateur du PIB en différence première
 m_dgdpdef <- ar(diff(diff(data$gdpdef)), method = "mle")
 adfTest(diff(data$gdpdef), lags = m_dgdpdef$order)
 
-# --- Tbill en différence première ---
+# Tbill en différence première 
 m_dtbill <- ar(diff(diff(data$tbill)), method = "mle")
 adfTest(diff(data$tbill), lags = m_dtbill$order)
-
 ```
 
-## 2.5 Test log
+GDP en différence 1ères : 
+pvalue = 0.5572
+série non stationnaire
+
+Taux de chômage en différence 1ères :
+pvalue = 0.01
+série stationnaire en différence 1ères
+
+Salaires en différence 1ères :
+pvalue = 0.01
+série stationnaire en différence 1ères
+
+Déflateur du PIB en différence 1ères :
+pvalue = 0.4371
+série non stationnaire
+
+Tbill en différence 1ères :
+pvalue = 0.01
+série stationnaire en différence 1ères
+
+## 2.5 Test en log
+
+### Logarithmes en niveau
 
 ```{r}
-# --- Logarithmes en niveau ---
 lgdp <- log(data$gdp)
 lgdpdef <- log(data$gdpdef)
+```
 
-# Ordre AR sur les séries différenciées de log (pour caler le nombre de retards)
+```{r}
+# GDP en log
 m_lgdp <- ar(diff(lgdp), method = "mle")
 adfTest(lgdp, lags = m_lgdp$order)
 
+# Déflateur du PIB en log
 m_lgdpdef <- ar(diff(lgdpdef), method = "mle")
 adfTest(lgdpdef, lags = m_lgdpdef$order)
+```
 
-# --- Différence première des logarithmes (variations relatives / taux de croissance) ---
+GDP en log :
+pvalue = 0.99
+série non stationnaire
+
+Déflateur du PIB en log :
+pvalue = 0.9806
+série non stationnaire
+
+### Différence première des logarithmes
+
+```{r}
 dlgdp <- diff(lgdp)
 dlgdpdef <- diff(lgdpdef)
+```
 
+```{r}
 m_dlgdp <- ar(diff(dlgdp), method = "mle")
-adfTest(dlgdp, lags = m_dlgdp$order)
+adfTest(dlgdp, lags = m_dlgdp$order, type = "c")
 
 m_dlgdpdef <- ar(diff(dlgdpdef), method = "mle")
-adfTest(dlgdpdef, lags = m_dlgdpdef$order)
+adfTest(dlgdpdef, lags = m_dlgdpdef$order, type = "c")
+```
 
+GDP en différence 1ères des log :
+pvalue = 0.01
+série stationnaire
+
+Déflateur du PIB en différence 1ères des log :
+pvalue = 0.1788
+série non stationnaire
+
+### 2ème différence du log pour le déflateur du PIB (à voir si on garde ++)
+
+```{r}
+d2lgdpdef <- diff(dlgdpdef)
+m_d2 <- ar(diff(d2lgdpdef), method = "mle")
+adfTest(d2lgdpdef, lags = m_d2$order, type = "c")
+```
+
+Déflateur du PIB en 2ème différence du log :
+pvalue = 0.01
+série stationnaire
+
+## 2.6 Test KPSS
+
+```{r}
+# Variables à tester 
+
+dlgdp <- 100 * (log(data$gdp) - dplyr::lag(log(data$gdp)))
+dunrate <- data$unrate - dplyr::lag(data$unrate)
+dsalaires <- 100 * (log(data$salaires) - dplyr::lag(log(data$salaires)))
+dlgdpdef <- 100 * (log(data$gdpdef) - dplyr::lag(log(data$gdpdef)))
+dtbill <- data$tbill - dplyr::lag(data$tbill)
+```
+
+
+```{r}
+kpss.test(dlgdp, null = "Level")
+kpss.test(dunrate, null = "Level")
+kpss.test(dsalaires, null = "Level")
+kpss.test(dlgdpdef, null = "Level")
+kpss.test(dtbill, null = "Level")
+```
+
+dlgdp :
+pvalue = 0.01
+stationnarité rejetée à 1 % : non stationnaire
+
+dunrate :
+pvalue = 0.1
+stationnarité non rejetée : compatible avec la stationnarité
+
+dsalaires :
+pvalue = 0.01
+stationnarité rejetée à 1 % : non stationnaire
+
+dlgdpdef :
+pvalue = 0.02554
+rejetée à 5 %, non rejetée à 1 % : non stationnaire à 5 %
+
+dtbill :
+pvalue = 0.1
+stationnarité non rejetée : compatible avec la stationnarité
+
+## 2.7 Test avec rupture
+
+```{r}
+a_tester <- list(
+  dlgdp = dlgdp,
+  dunrate = dunrate,
+  dsalaires = dsalaires,
+  dlgdpdef = dlgdpdef,
+  dtbill = dtbill
+)
+
+for (nom in names(a_tester)) {
+
+  s <- as.numeric(na.omit(a_tester[[nom]]))
+  
+  fit_ar <- ar(s, method = "mle", na.action = na.omit)
+  lag_opt <- max(1L, fit_ar$order)
+  
+  cat("\n ========= ZIVOT-ANDREWS :", nom, "| LAG :", lag_opt, "========= \n")
+  za_res <- urca::ur.za(s, model = "both", lag = lag_opt)
+  print(summary(za_res))
+  cat("Date / index de rupture estimé :", za_res@bpoint, "\n")
+}
+```
+
+Toutes les séries sont stationnaires avec la prise en compte d'une rupture dans la constante et la tendance. 
+
+## 2.8 Création de la base avec les variables stationnaires
+
+```{r}
+dataS <- data |>
+  mutate(
+    dlgdp = 100 * (log(gdp) - dplyr::lag(log(gdp))),
+    dunrate = unrate - dplyr::lag(unrate),
+    dsalaires = 100 * (log(salaires) - dplyr::lag(log(salaires))),
+    dlgdpdef = 100 * (log(gdpdef) - dplyr::lag(log(gdpdef))),
+    dtbill = tbill - dplyr::lag(tbill)
+  ) |>
+  select(dlgdp, dunrate, dsalaires, dlgdpdef, dtbill) |>
+  tidyr::drop_na()
+```
+
+# 3.
+
+## 3.1 Paramètres
+
+```{r}
+set.seed(123)
+p <- 2L
+N_irf <- 20L
+i_switch <- 2L # 2e variable de dataS : dunrate
+j_switch <- 1L  # retard de la variable de transition
+seuil_fixe <- 0 # seuil dans l'unité de dunrate (ex. 0 = hausse vs baisse du chômage)
+trim_tvar <- 0.15   # 15 % min d'observations par régime (standard en littérature)
+impulse_name <- "dunrate"
+response_name <- "dsalaires"
+n_boot <- 200L # monter à 999 pour la version finale
+nboot_lr <- 99L # monter à 499 pour la version finale
+nrounds_stvar <- 2L
+R1 <- 50L # monter à 200+ pour la version finale
+R2 <- 50L # monter à 200+ pour la version finale
+```
+
+## 3.2 Matrice Y (ordre de Cholesky : dlgdp -> dunrate -> dsalaires -> dlgdpdef -> dtbill)
+
+```{r}
+Y <- as.matrix(dataS[, c("dlgdp", "dunrate", "dsalaires", "dlgdpdef", "dtbill")])
+stopifnot(is.numeric(Y), all(is.finite(Y)), nrow(Y) > p)
+```
+
+```{r}
+dates_echantillon <- if (exists("dates") && length(dates) >= nrow(Y)) {
+  as.Date(tail(dates, nrow(Y)))
+} else {
+  seq_len(nrow(Y))
+}
+```
+
+```{r}
+nom_transition <- colnames(Y)[i_switch]
+log_msg("Echantillon :", nrow(Y), "trimestres | Transition :", nom_transition,
+        "retard", j_switch, "| Seuil fixé :", seuil_fixe)
+log_msg("Choc :", impulse_name, "-> Réponse :", response_name)
+```
+
+## 3.2 VAR linéaire
+
+```{r}
+var_lin <- vars::VAR(as.data.frame(Y), p = p, type = "const")
+exporter_resume(var_lin, "summary_VAR_linear")
+```
+
+```{r}
+irf_lin <- vars::irf(
+  var_lin,
+  impulse = impulse_name,
+  response = response_name,
+  n.ahead = N_irf,
+  ortho = TRUE,
+  boot = TRUE,
+  runs = n_boot,
+  ci = 0.90
+)
+exporter_png("IRF_VAR_linear.png", function() plot(irf_lin))
+```
+
+## 3.3 TVAR : seuil fixé vs seuil estimé
+
+```{r}
+lignes_estimation <- seq.int(p + j_switch, nrow(Y))
+q_estimation <- as.numeric(Y[lignes_estimation - j_switch, i_switch])
+part_basse <- mean(q_estimation <= seuil_fixe)
+
+if (min(part_basse, 1 - part_basse) < trim_tvar) {
+  stop(sprintf(
+    "Le seuil fixé %.3f donne %.1f %% en régime bas (< %.0f %%).",
+    seuil_fixe, 100 * part_basse, 100 * trim_tvar
+  ))
+}
+```
+
+### TVAR seuil fixé
+
+```{r}
+tv_fix <- tsDyn::TVAR(
+  data = Y, lag = p, nthresh = 1, thDelay = j_switch,
+  mTh = i_switch, model = "TAR", include = "const",
+  trim = trim_tvar, gamma = seuil_fixe
+)
+```
+
+### TVAR seuil estimé
+
+```{r}
+tvar <- tsDyn::TVAR(
+  data = Y, lag = p, nthresh = 1, thDelay = j_switch,
+  mTh = i_switch, model = "TAR", include = "const",
+  trim = trim_tvar
+)
+```
+
+### Comparaison
+
+```{r}
+stopifnot(
+  isTRUE(all.equal(as.numeric(tv_fix$usedThVar), q_estimation)),
+  isTRUE(all.equal(as.numeric(tvar$usedThVar), q_estimation))
+)
+
+seuils <- c(Fixe = tv_fix$model.specific$Thresh, Estime = tvar$model.specific$Thresh)
+regimes <- outer(q_estimation, seuils, ">")
+colnames(regimes) <- names(seuils)
+print(data.frame(
+  Modele = names(seuils),
+  Seuil = unname(seuils),
+  Bas = colSums(!regimes),
+  Haut = colSums(regimes)
+))
+```
+
+```{r}
+exporter_resume(tv_fix, "Summary_TVAR_fixe")
+exporter_resume(tvar, "Summary_TVAR_tsDyn")
+```
+
+### Test de linéarité
+
+```{r}
+set.seed(123)
+test_linearite <- tsDyn::TVAR.LRtest(
+  data = Y, lag = p, trend = TRUE,
+  mTh = i_switch, thDelay = j_switch,
+  trim = trim_tvar, model = "TAR", test = "1vs",
+  nboot = nboot_lr
+)
+print(test_linearite)
+```
+
+pvalue = 0.00
+le test rejette l'hypothèse nulle de linéarité : le modèle est non linéaire
+
+## 3.4 IRF du TVAR à régime fixé
+
+```{r}
+irf_tvar <- function(modele) {
+  lapply(setNames(c("L", "H"), c("Bas", "Haut")), function(regime) {
+    vars::irf(
+      modele,
+      impulse = impulse_name,
+      response = response_name,
+      n.ahead = N_irf,
+      ortho = TRUE,
+      boot = FALSE,
+      regime = regime
+    )
+  })
+}
+
+irf_tv_fix <- irf_tvar(tv_fix)
+irf_tv_est <- irf_tvar(tvar)
+```
+
+## 3.5 STVAR à transition exponentielle (sstvars)
+
+```{r}
+# TRES LONG
+log_msg("Estimation du STVAR...")
+stvar_fit <- sstvars::fitSTVAR(
+  data = Y, p = p, M = 2,
+  weight_function = "exponential",
+  weightfun_pars = c(i_switch, j_switch),
+  cond_dist = "Gaussian",
+  parametrization = "mean",
+  nrounds = nrounds_stvar,
+  ncores = 1,
+  seeds = seq_len(nrounds_stvar)
+)
+exporter_resume(stvar_fit, "Summary_STVAR_sstvars")
+exporter_png("Transition_weights_sstvars_plot.pdf", function() plot(stvar_fit))
 ```
 
